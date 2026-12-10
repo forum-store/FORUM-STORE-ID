@@ -1,0 +1,986 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>FORUM STORE</title>
+<style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
+    :root {
+        --bg: #0a0f1a;
+        --surface: #151f32;
+        --surface-hover: #1e2a42;
+        --primary: #3b82f6;
+        --primary-hover: #2563eb;
+        --text: #f8fafc;
+        --text-muted: #8fa0b5;
+        --border: #25334a;
+        --radius: 16px;
+        --danger: #ef4444;
+        --premium: #fbbf24;
+        --owner: #8b5cf6;
+        --wallpaper: none;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', sans-serif; }
+    body { 
+        background-color: var(--bg); 
+        background-image: var(--wallpaper);
+        background-size: cover; background-position: center; background-attachment: fixed;
+        color: var(--text); min-height: 100vh; -webkit-font-smoothing: antialiased; overflow-x: hidden; padding-bottom: 80px; 
+        transition: background 0.3s;
+    }
+    body::before { content: ''; position: fixed; inset: 0; background: rgba(10, 15, 26, 0.88); z-index: -1; pointer-events: none; }
+
+    /* TOAST */
+    #toast-container { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); z-index: 99999; display: flex; flex-direction: column; gap: 10px; width: 90%; max-width: 350px; pointer-events: none; }
+    .toast { background: var(--surface); border: 1px solid var(--border); color: var(--text); padding: 14px 20px; border-radius: 12px; font-size: 14px; font-weight: 600; box-shadow: 0 10px 30px rgba(0,0,0,0.5); display: flex; align-items: center; gap: 12px; animation: slideDown 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+    .toast.error { border-left: 4px solid var(--danger); }
+    .toast.success { border-left: 4px solid var(--primary); }
+    @keyframes slideDown { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes slideUp { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-20px); } }
+
+    /* ================= CINEMATIC LOADING SCREEN ================= */
+    #loading-screen { 
+        position: fixed; inset: 0; background: #030712; z-index: 9999; 
+        display: flex; flex-direction: column; justify-content: center; align-items: center; 
+        transition: opacity 0.8s ease, visibility 0.8s ease; overflow: hidden;
+    }
+    #loading-screen.hidden { opacity: 0; visibility: hidden; }
+    
+    .cinematic-bg { position: absolute; width: 100%; height: 100%; background: radial-gradient(circle at 50% 50%, rgba(59, 130, 246, 0.1) 0%, transparent 60%); animation: pulseBg 3s infinite alternate; }
+    @keyframes pulseBg { from { transform: scale(1); opacity: 0.5; } to { transform: scale(1.2); opacity: 1; } }
+
+    .loader-brand { font-size: 36px; font-weight: 900; letter-spacing: 8px; color: #fff; text-shadow: 0 0 20px rgba(59, 130, 246, 0.8); z-index: 2; margin-bottom: 30px; animation: fadeUp 1s ease-out; }
+    .loader-brand span { color: var(--primary); }
+    
+    .cinematic-bar-wrapper { width: 250px; height: 4px; background: rgba(255,255,255,0.1); border-radius: 4px; overflow: hidden; z-index: 2; position: relative; }
+    .cinematic-bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, transparent, var(--primary), #60a5fa, var(--primary), transparent); background-size: 200% 100%; animation: gradientFlow 1.5s linear infinite; box-shadow: 0 0 15px var(--primary); transition: width 0.2s ease; }
+    @keyframes gradientFlow { 0% { background-position: 100% 0; } 100% { background-position: -100% 0; } }
+
+    .loader-status { font-size: 12px; font-weight: 600; color: var(--primary); letter-spacing: 2px; margin-top: 15px; z-index: 2; font-family: monospace; animation: blink 1.5s infinite; }
+    @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+    
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* AUTH */
+    #auth-screen { position: fixed; inset: 0; background: var(--bg); z-index: 900; display: none; justify-content: center; align-items: center; padding: 20px; }
+    .auth-box { background: var(--surface); border: 1px solid var(--border); border-radius: 24px; width: 100%; max-width: 380px; padding: 32px; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.8); }
+    .auth-box h2 { text-align: center; font-size: 24px; font-weight: 800; margin-bottom: 8px; }
+    .auth-box p { text-align: center; color: var(--text-muted); font-size: 13px; margin-bottom: 24px; }
+    .auth-input { width: 100%; padding: 14px; background: var(--bg); border: 1px solid var(--border); border-radius: 12px; color: var(--text); font-size: 14px; margin-bottom: 14px; outline: none; transition: 0.3s; }
+    .auth-input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2); }
+    .btn-auth { width: 100%; padding: 14px; background: var(--primary); color: #fff; border: none; border-radius: 12px; font-weight: 700; font-size: 15px; cursor: pointer; transition: 0.2s; margin-top: 10px; }
+    .auth-switch { text-align: center; margin-top: 20px; font-size: 13px; color: var(--text-muted); }
+    .auth-switch span { color: var(--primary); font-weight: 700; cursor: pointer; }
+
+    /* MAIN APP */
+    #main-app { display: none; flex-direction: column; min-height: 100vh; }
+    
+    /* HEADER */
+    .header { width: 100%; background: rgba(10, 15, 26, 0.9); padding: 12px 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 50; backdrop-filter: blur(10px); gap: 10px; }
+    .header h1 { font-size: 18px; font-weight: 800; }
+    .header h1 span { color: var(--primary); }
+    .user-info { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+    .user-avatar { width: 32px; height: 32px; background: var(--primary); color: #fff; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-weight: 800; font-size: 14px; }
+    .user-name-role { display: flex; flex-direction: column; line-height: 1.1; }
+    .user-name-role span:first-child { font-size: 12px; font-weight: 700; }
+    .user-role { font-size: 9px; padding: 2px 5px; border-radius: 4px; background: var(--surface-hover); font-weight: 800; text-transform: uppercase; margin-top: 2px; width: fit-content; }
+    .user-role.owner { background: var(--owner); color: #fff; }
+    .user-role.premium { background: var(--premium); color: #000; }
+
+    /* CONTENT AREA */
+    .content-area { flex: 1; padding: 20px; max-width: 800px; margin: 0 auto; width: 100%; }
+    
+    /* VIEWS */
+    .view { display: none; animation: fadeIn 0.3s; }
+    .view.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* BERANDA */
+    .hero-banner { background: linear-gradient(135deg, rgba(59, 130, 246, 0.15), rgba(10, 15, 26, 0)); border: 1px solid var(--primary); border-radius: var(--radius); padding: 20px; text-align: center; margin-bottom: 20px; position: relative; overflow: hidden; }
+    .hero-banner h2 { font-size: 20px; font-weight: 800; margin-bottom: 8px; position: relative; z-index: 2;}
+    .hero-banner p { font-size: 13px; color: var(--text-muted); position: relative; z-index: 2;}
+    .banner-img-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; opacity: 0.3; }
+    
+    .search-box { width: 100%; padding: 14px 20px; background: var(--surface); border: 1px solid var(--border); border-radius: 50px; color: var(--text); font-size: 14px; outline: none; margin-bottom: 20px; }
+    
+    .category-bar { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 10px; margin-bottom: 15px; scrollbar-width: none; }
+    .category-bar::-webkit-scrollbar { display: none; }
+    .cat-btn { background: var(--surface); border: 1px solid var(--border); color: var(--text-muted); padding: 6px 14px; border-radius: 50px; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+    .cat-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    .product-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 15px; }
+    .product-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; position: relative; }
+    .product-img { width: 100%; aspect-ratio: 1; background: #000; object-fit: cover; cursor: pointer; }
+    .product-info { padding: 12px; }
+    .product-title { font-size: 13px; font-weight: 700; margin-bottom: 4px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .product-price { font-size: 14px; color: var(--primary); font-weight: 800; }
+    .product-old-price { font-size: 10px; color: var(--text-muted); text-decoration: line-through; }
+    .product-seller { font-size: 11px; color: var(--text-muted); margin-top: 8px; }
+    
+    .btn-chat { width: 100%; padding: 8px; background: rgba(59, 130, 246, 0.1); color: var(--primary); border: 1px solid var(--primary); border-radius: 8px; font-weight: 700; font-size: 12px; margin-top: 10px; cursor: pointer; }
+    
+    .card-actions { position: absolute; top: 8px; right: 8px; display: flex; gap: 4px; z-index: 2;}
+    .btn-icon { width: 28px; height: 28px; border-radius: 50%; border: none; color: #fff; cursor: pointer; display: flex; justify-content: center; align-items: center; }
+    .btn-edit { background: rgba(59, 130, 246, 0.9); }
+    .btn-del { background: rgba(239, 68, 68, 0.9); }
+    .btn-wish { background: rgba(236, 72, 153, 0.9); }
+    .btn-wish.active { background: #ec4899; }
+    .badge-diskon { position: absolute; top: 8px; left: 8px; background: var(--danger); color: #fff; font-size: 9px; font-weight: 800; padding: 2px 6px; border-radius: 4px; z-index: 2;}
+
+    /* JUAL */
+    .form-box { background: var(--surface); padding: 20px; border-radius: var(--radius); border: 1px solid var(--border); }
+    .form-group { margin-bottom: 15px; }
+    .form-group label { display: block; font-size: 13px; color: var(--text-muted); margin-bottom: 6px; }
+    .form-group input, .form-group textarea, .form-group select { width: 100%; padding: 12px; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; color: var(--text); outline: none; }
+    .btn-submit { width: 100%; padding: 14px; background: var(--primary); color: #fff; border: none; border-radius: 10px; font-weight: 700; cursor: pointer; margin-top: 10px; }
+
+    /* PROFILE */
+    .profile-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; text-align: center; margin-bottom: 20px; }
+    .profile-avatar { width: 80px; height: 80px; background: var(--primary); color: #fff; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 32px; font-weight: 800; margin: 0 auto 15px auto; }
+    
+    .menu-list { display: flex; flex-direction: column; gap: 10px; }
+    .menu-item { background: var(--surface); padding: 15px; border-radius: 12px; border: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; cursor: pointer; }
+    .menu-item:active { background: var(--surface-hover); }
+    .menu-title { font-weight: 600; font-size: 14px; }
+    
+    /* OWNER LIST & TABS */
+    .owner-tabs { display: flex; gap: 5px; margin-bottom: 15px; background: var(--bg); padding: 4px; border-radius: 10px; }
+    .owner-tab { flex: 1; padding: 8px; text-align: center; font-size: 12px; font-weight: 700; border-radius: 8px; cursor: pointer; color: var(--text-muted); }
+    .owner-tab.active { background: var(--surface); color: var(--primary); box-shadow: 0 2px 5px rgba(0,0,0,0.2); }
+
+    .owner-user-card { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 10px; }
+    .owner-user-info { display: flex; justify-content: space-between; margin-bottom: 8px; align-items: center; }
+    .owner-user-pass { font-family: monospace; font-size: 12px; color: var(--primary); background: rgba(59, 130, 246, 0.1); padding: 4px 8px; border-radius: 6px; display: none; margin-bottom: 8px; border: 1px solid rgba(59, 130, 246, 0.2); word-break: break-all; }
+    .btn-owner-action { padding: 6px 12px; border-radius: 6px; font-size: 11px; font-weight: 700; border: none; cursor: pointer; margin-right: 5px; margin-top: 4px; }
+    .btn-prem { background: var(--premium); color: #000; }
+    .btn-revoke { background: var(--surface-hover); color: var(--text); }
+    .btn-del-usr { background: var(--danger); color: #fff; }
+    .btn-show-pass { background: var(--primary); color: #fff; }
+
+    /* THEME PICKER */
+    .theme-color-grid { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 15px; }
+    .color-swatch { width: 45px; height: 45px; border-radius: 50%; cursor: pointer; border: 3px solid transparent; transition: 0.2s; }
+    .color-swatch:hover { transform: scale(1.1); border-color: #fff; }
+    .btn-wallpaper { width: 100%; padding: 12px; background: var(--surface-hover); color: var(--text); border: 1px solid var(--border); border-radius: 10px; font-weight: 700; cursor: pointer; margin-top: 10px; }
+
+    /* BOTTOM NAV */
+    .bottom-nav { position: fixed; bottom: 0; left: 0; width: 100%; height: 70px; background: rgba(10, 15, 26, 0.95); backdrop-filter: blur(10px); border-top: 1px solid var(--border); display: flex; justify-content: space-around; align-items: center; z-index: 100; }
+    .nav-item { display: flex; flex-direction: column; align-items: center; color: var(--text-muted); font-size: 10px; cursor: pointer; width: 25%; transition: 0.2s; }
+    .nav-item.active { color: var(--primary); }
+    .nav-item svg { width: 22px; height: 22px; margin-bottom: 4px; fill: currentColor; }
+    
+    /* MODAL */
+    .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 200; display: none; justify-content: center; align-items: center; padding: 20px; backdrop-filter: blur(5px); }
+    .modal-box { background: var(--surface); width: 100%; max-width: 400px; padding: 24px; border-radius: 20px; max-height: 90vh; overflow-y: auto; border: 1px solid var(--border); }
+    .modal-box h3 { margin-bottom: 15px; text-align: center; }
+    
+    /* IMAGE FULLSCREEN MODAL */
+    #imageModal { background: rgba(0,0,0,0.95); z-index: 9999; display: none; justify-content: center; align-items: center; padding: 0; }
+    #imageModal img { max-width: 100%; max-height: 100vh; object-fit: contain; }
+    .close-image { position: absolute; top: 20px; right: 20px; color: #fff; font-size: 30px; cursor: pointer; background: rgba(0,0,0,0.5); width: 40px; height: 40px; border-radius: 50%; display: flex; justify-content: center; align-items: center; border: none; }
+</style>
+</head>
+<body>
+
+    <div id="toast-container"></div>
+
+    <!-- CINEMATIC LOADING SCREEN -->
+    <div id="loading-screen">
+        <div class="cinematic-bg"></div>
+        <div class="loader-brand">FORUM<span>STORE</span></div>
+        <div class="cinematic-bar-wrapper">
+            <div class="cinematic-bar-fill" id="loadingFill"></div>
+        </div>
+        <div class="loader-status" id="loaderStatus">Menyiapkan Sistem...</div>
+    </div>
+
+    <div id="auth-screen">
+        <div class="auth-box">
+            <h2 id="authTitle">Selamat Datang</h2>
+            <p id="authSubtitle">Silakan login untuk masuk</p>
+            <input type="text" id="authUser" class="auth-input" placeholder="Username">
+            <input type="password" id="authPass" class="auth-input" placeholder="Password">
+            <button class="btn-auth" onclick="handleAuth()" id="authBtn">Login</button>
+            <div class="auth-switch" id="authSwitch">
+                Belum punya akun? <span onclick="toggleAuthMode()">Daftar</span>
+            </div>
+        </div>
+    </div>
+
+    <div id="main-app">
+        <div class="header">
+            <h1>🛒 FORUM <span>STORE</span></h1>
+            <div class="user-info">
+                <div class="user-name-role">
+                    <span id="navUsername">User</span>
+                    <span class="user-role" id="navRole">Member</span>
+                </div>
+                <div class="user-avatar" id="navAvatar">U</div>
+            </div>
+        </div>
+
+        <div class="content-area">
+            <!-- BERANDA -->
+            <div class="view active" id="view-beranda">
+                <div class="hero-banner" id="mainBanner">
+                    <img id="bannerImageDisplay" class="banner-img-bg" style="display:none;">
+                    <h2 id="bannerTitle">Pusat Jual Beli <span>Game, APK & Jasa</span></h2>
+                    <p id="bannerDesc">Harga terbaik, transaksi aman.</p>
+                </div>
+                <input type="text" class="search-box" placeholder="Cari barang..." oninput="filterItems()" id="searchInput">
+                <div class="category-bar">
+                    <button class="cat-btn active" onclick="setCategory('Semua', this)">Semua</button>
+                    <button class="cat-btn" onclick="setCategory('Akun Game', this)">Akun Game</button>
+                    <button class="cat-btn" onclick="setCategory('APK', this)">APK</button>
+                    <button class="cat-btn" onclick="setCategory('Jasa', this)">Jasa</button>
+                </div>
+                <div class="product-grid" id="feed"></div>
+            </div>
+
+            <!-- JUAL -->
+            <div class="view" id="view-jual">
+                <h2 style="margin-bottom:15px;">Buat Lapak Baru</h2>
+                <div class="form-box">
+                    <div class="form-group">
+                        <label>Foto Barang</label>
+                        <input type="file" id="inImgFile" accept="image/*" onchange="loadImageForEdit(event)">
+                        <img id="imgPreview" style="width:100%; height:150px; object-fit:contain; display:none; margin-top:10px; background:#000; border-radius:8px;">
+                    </div>
+                    <div class="form-group"><label>Nama Barang</label><input type="text" id="inTitle"></div>
+                    <div class="form-group"><label>Kategori</label>
+                        <select id="inCat"><option>Akun Game</option><option>APK</option><option>Jasa</option></select>
+                    </div>
+                    <div class="form-group" id="discountGroup" style="display:none;">
+                        <label>Diskon (%)</label><input type="number" id="inDiscount" value="0">
+                    </div>
+                    <div class="form-group"><label>Harga (Ribuan)</label><input type="number" id="inPrice" placeholder="15"></div>
+                    <div class="form-group"><label>Deskripsi</label><textarea id="inDesc" rows="2"></textarea></div>
+                    <div class="form-group"><label>Nama Toko</label><input type="text" id="inSeller"></div>
+                    <div class="form-group"><label>No WhatsApp</label><input type="number" id="inWa" placeholder="628..."></div>
+                    <button class="btn-submit" onclick="savePost()">Posting Barang</button>
+                </div>
+            </div>
+
+            <!-- TOOLS -->
+            <div class="view" id="view-tools">
+                <h2 style="margin-bottom:15px;">Fitur Tambahan</h2>
+                <div class="menu-list">
+                    <div class="menu-item" onclick="openRequestModal()">
+                        <span class="menu-title">📩 Request Barang Custom</span>
+                        <span>></span>
+                    </div>
+                    <div class="menu-item" onclick="contactAdmin()">
+                        <span class="menu-title">💬 Hubungi Admin (CS)</span>
+                        <span>></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PROFILE -->
+            <div class="view" id="view-profile">
+                <div class="profile-card">
+                    <div class="profile-avatar" id="profAvatar">U</div>
+                    <h2 id="profUsername">User</h2>
+                    <p id="profRole" style="color:var(--text-muted); font-size:12px;">Member</p>
+                </div>
+                
+                <div class="menu-list">
+                    <div class="menu-item" id="menuWishlist" onclick="showWishlist()">
+                        <span class="menu-title" style="color:#ec4899;">❤️ Wishlist Saya</span>
+                        <span>></span>
+                    </div>
+                    <div class="menu-item" id="menuEditBanner" style="display:none;" onclick="openEditBanner()">
+                        <span class="menu-title" style="color:var(--primary);">✏️ Edit Banner Depan</span>
+                        <span>></span>
+                    </div>
+                    <div class="menu-item" id="menuTheme" style="display:none;" onclick="openThemeModal()">
+                        <span class="menu-title" style="color:var(--primary);">🎨 Tema & Wallpaper</span>
+                        <span>></span>
+                    </div>
+                    <div class="menu-item" id="menuOwner" style="display:none;" onclick="showOwnerPanel()">
+                        <span class="menu-title" style="color:var(--owner);">👑 Owner Panel</span>
+                        <span>></span>
+                    </div>
+                    
+                    <div class="menu-item" onclick="logout()">
+                        <span class="menu-title" style="color:var(--danger);">🚪 Keluar Akun</span>
+                        <span>></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- BOTTOM NAV -->
+        <div class="bottom-nav">
+            <div class="nav-item active" onclick="switchTab('beranda', this)">
+                <svg viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>Beranda
+            </div>
+            <div class="nav-item" onclick="switchTab('jual', this)">
+                <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm5 11h-4v4h-2v-4H7v-2h4V7h2v4h4v2z"/></svg>Jual
+            </div>
+            <div class="nav-item" onclick="switchTab('tools', this)">
+                <svg viewBox="0 0 24 24"><path d="M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z"/></svg>Tools
+            </div>
+            <div class="nav-item" onclick="switchTab('profile', this)">
+                <svg viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>Profil
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL FULLSCREEN IMAGE -->
+    <div class="modal" id="imageModal" onclick="closeImage()">
+        <button class="close-image" onclick="closeImage()">×</button>
+        <img id="fullImage" src="" alt="Full Image">
+    </div>
+
+    <!-- MODAL WISHLIST -->
+    <div class="modal" id="modalWishlist">
+        <div class="modal-box">
+            <h3>❤️ Wishlist Saya</h3>
+            <div id="wishlistContent" style="max-height: 300px; overflow-y: auto; margin-bottom:15px;"></div>
+            <button class="btn-submit" onclick="document.getElementById('modalWishlist').style.display='none'">Tutup</button>
+        </div>
+    </div>
+
+    <!-- MODAL REQUEST -->
+    <div class="modal" id="modalRequest">
+        <div class="modal-box">
+            <h3>📩 Request Barang</h3>
+            <div class="form-group"><label>Barang yang dicari</label><input type="text" id="reqItem"></div>
+            <div class="form-group"><label>Budget Maks (Ribuan)</label><input type="number" id="reqBudget"></div>
+            <button class="btn-submit" onclick="sendRequest()">Kirim</button>
+        </div>
+    </div>
+
+    <!-- MODAL OWNER DENGAN TABS -->
+    <div class="modal" id="modalOwner">
+        <div class="modal-box" style="max-width: 480px;">
+            <h3>👑 Owner Panel</h3>
+            
+            <div class="owner-tabs">
+                <div class="owner-tab active" onclick="switchOwnerTab('users')">Kelola User</div>
+                <div class="owner-tab" onclick="switchOwnerTab('requests')">Request Masuk</div>
+            </div>
+
+            <div id="ownerContentUsers">
+                <div id="ownerUserList" style="max-height: 400px; overflow-y: auto;"></div>
+            </div>
+            
+            <div id="ownerContentRequests" style="display:none;">
+                <div id="ownerRequestList" style="max-height: 400px; overflow-y: auto;"></div>
+            </div>
+
+            <button class="btn-submit" onclick="document.getElementById('modalOwner').style.display='none'" style="margin-top:15px;">Tutup</button>
+        </div>
+    </div>
+
+    <!-- MODAL EDIT BANNER -->
+    <div class="modal" id="modalBanner">
+        <div class="modal-box">
+            <h3>✏️ Edit Banner</h3>
+            <div class="form-group"><label>Judul Banner</label><input type="text" id="inputBannerTitle"></div>
+            <div class="form-group"><label>Deskripsi</label><textarea id="inputBannerDesc" rows="2"></textarea></div>
+            <div class="form-group" style="margin-top:15px; border-top:1px solid var(--border); padding-top:15px;">
+                <label>Upload Foto Banner (Opsional)</label>
+                <input type="file" id="bannerImgInput" accept="image/*" onchange="previewBannerImg(event)" style="margin-bottom:10px;">
+                <img id="bannerImgPreview" style="width:100%; height:100px; object-fit:cover; border-radius:8px; display:none;">
+                <button class="btn-wallpaper" onclick="removeBannerImage()" style="margin-top:5px;">🔄 Hapus Foto Banner</button>
+            </div>
+            <button class="btn-submit" onclick="saveBanner()">Simpan Perubahan</button>
+        </div>
+    </div>
+
+    <!-- MODAL THEME -->
+    <div class="modal" id="modalTheme">
+        <div class="modal-box">
+            <h3>🎨 Tema & Wallpaper</h3>
+            <label style="font-size:12px; font-weight:bold; color:var(--text-muted);">Warna Utama</label>
+            <div class="theme-color-grid">
+                <div class="color-swatch" style="background: #3b82f6;" onclick="setTheme('#3b82f6')"></div>
+                <div class="color-swatch" style="background: #8b5cf6;" onclick="setTheme('#8b5cf6')"></div>
+                <div class="color-swatch" style="background: #10b981;" onclick="setTheme('#10b981')"></div>
+                <div class="color-swatch" style="background: #ef4444;" onclick="setTheme('#ef4444')"></div>
+                <div class="color-swatch" style="background: #f59e0b;" onclick="setTheme('#f59e0b')"></div>
+            </div>
+            <div style="margin-top: 20px;">
+                <label style="font-size:12px; font-weight:bold; color:var(--text-muted);">Wallpaper</label>
+                <input type="file" id="wallpaperInput" accept="image/*" style="display:none;" onchange="setWallpaper(event)">
+                <button class="btn-wallpaper" onclick="document.getElementById('wallpaperInput').click()">🖼️ Pilih Foto</button>
+                <button class="btn-wallpaper" onclick="resetWallpaper()" style="margin-top: 5px;">🔄 Hapus Wallpaper</button>
+            </div>
+            <button class="btn-submit" onclick="document.getElementById('modalTheme').style.display='none'" style="margin-top:20px;">Tutup</button>
+        </div>
+    </div>
+
+<script>
+    // ==========================================
+    // 0. SETUP
+    // ==========================================
+    let users = JSON.parse(localStorage.getItem('forumUsers')) || {};
+    if (!users['OWN FORUM']) {
+        users['OWN FORUM'] = { pass: 'FORUM JUAL BELI BUATAN ALDI STUR123', role: 'owner' };
+        localStorage.setItem('forumUsers', JSON.stringify(users));
+    }
+
+    let bannerData = JSON.parse(localStorage.getItem('forumBanner')) || {
+        title: 'Pusat Jual Beli <span>Game, APK & Jasa</span>',
+        desc: 'Harga terbaik, transaksi aman.',
+        img: null
+    };
+    
+    function renderBanner() {
+        document.getElementById('bannerTitle').innerHTML = bannerData.title;
+        document.getElementById('bannerDesc').innerText = bannerData.desc;
+        if(bannerData.img) {
+            document.getElementById('bannerImageDisplay').src = bannerData.img;
+            document.getElementById('bannerImageDisplay').style.display = 'block';
+        } else {
+            document.getElementById('bannerImageDisplay').style.display = 'none';
+        }
+    }
+
+    let isLoginMode = true;
+    let currentUser = null;
+    let currentRole = "member";
+    let items = JSON.parse(localStorage.getItem('forumStoreItems')) || [];
+    let wishlist = JSON.parse(localStorage.getItem('forumWishlist')) || {}; 
+    let currentCat = 'Semua';
+    let searchQ = '';
+    let b64Img = "";
+    let b64BannerTemp = null;
+
+    const savedTheme = localStorage.getItem('forumThemeColor');
+    if(savedTheme) document.documentElement.style.setProperty('--primary', savedTheme);
+    const savedWallpaper = localStorage.getItem('forumWallpaper');
+    if(savedWallpaper) document.documentElement.style.setProperty('--wallpaper', `url('${savedWallpaper}')`);
+
+    // ==========================================
+    // 1. CINEMATIC LOADING
+    // ==========================================
+    window.addEventListener('load', () => {
+        let progress = 0;
+        const fill = document.getElementById('loadingFill');
+        const status = document.getElementById('loaderStatus');
+        
+        const statusTexts = ["Menyiapkan Sistem...", "Memuat Data...", "Menyusun Tampilan...", "Hampir Selesai..."];
+
+        const interval = setInterval(() => {
+            progress += Math.floor(Math.random() * 8) + 2;
+            if (progress > 100) progress = 100;
+            fill.style.width = progress + '%';
+            
+            if(progress < 30) status.innerText = statusTexts[0];
+            else if(progress < 60) status.innerText = statusTexts[1];
+            else if(progress < 90) status.innerText = statusTexts[2];
+            else status.innerText = statusTexts[3];
+            
+            if (progress === 100) {
+                clearInterval(interval);
+                setTimeout(() => {
+                    document.getElementById('loading-screen').classList.add('hidden');
+                    const savedUser = localStorage.getItem('forumCurrentUser');
+                    if(savedUser && users[savedUser]) {
+                        currentUser = savedUser;
+                        currentRole = users[savedUser].role || 'member';
+                        startApp();
+                    } else {
+                        document.getElementById('auth-screen').style.display = 'flex';
+                    }
+                }, 500);
+            }
+        }, 150);
+    });
+
+    // ==========================================
+    // 2. AUTH
+    // ==========================================
+    function toggleAuthMode() {
+        isLoginMode = !isLoginMode;
+        document.getElementById('authTitle').innerText = isLoginMode ? 'Selamat Datang' : 'Buat Akun Baru';
+        document.getElementById('authSubtitle').innerText = isLoginMode ? 'Silakan login' : 'Daftar dulu biar bisa jualan';
+        document.getElementById('authBtn').innerText = isLoginMode ? 'Login' : 'Daftar';
+        document.getElementById('authSwitch').innerHTML = isLoginMode 
+            ? 'Belum punya akun? <span onclick="toggleAuthMode()">Daftar</span>' 
+            : 'Sudah punya akun? <span onclick="toggleAuthMode()">Login</span>';
+        document.getElementById('authUser').value = '';
+        document.getElementById('authPass').value = '';
+    }
+
+    function handleAuth() {
+        const u = document.getElementById('authUser').value.trim();
+        const p = document.getElementById('authPass').value.trim();
+        if (!u || !p) return showToast('Isi semua kolom!', 'error');
+        
+        if (u.includes(' ') && u !== 'OWN FORUM') return showToast('Username tidak boleh pakai spasi!', 'error');
+
+        if (isLoginMode) {
+            if (users[u] && users[u].pass === p) {
+                currentUser = u;
+                currentRole = users[u].role || 'member';
+                localStorage.setItem('forumCurrentUser', currentUser);
+                showToast('Login Berhasil!', 'success');
+                startApp();
+            } else { 
+                showToast('Username atau Password salah!', 'error'); 
+            }
+        } else {
+            if (users[u]) { 
+                showToast('Username sudah dipakai!', 'error'); 
+            } else {
+                users[u] = { pass: p, role: 'member' };
+                localStorage.setItem('forumUsers', JSON.stringify(users));
+                showToast('Daftar Sukses! Silakan Login.', 'success');
+                toggleAuthMode();
+            }
+        }
+    }
+
+    function startApp() {
+        document.getElementById('auth-screen').style.display = 'none';
+        document.getElementById('main-app').style.display = 'block';
+        
+        document.getElementById('navUsername').innerText = currentUser;
+        document.getElementById('navAvatar').innerText = currentUser.charAt(0).toUpperCase();
+        document.getElementById('navRole').innerText = currentRole;
+        document.getElementById('navRole').className = 'user-role ' + currentRole;
+        
+        document.getElementById('profUsername').innerText = currentUser;
+        document.getElementById('profAvatar').innerText = currentUser.charAt(0).toUpperCase();
+        document.getElementById('profRole').innerText = currentRole.toUpperCase();
+
+        // TAMPILKAN FITUR OWNER
+        if (currentRole === 'owner') {
+            document.getElementById('menuOwner').style.display = 'flex';
+            document.getElementById('menuEditBanner').style.display = 'flex';
+            document.getElementById('menuTheme').style.display = 'flex';
+        } else {
+            document.getElementById('menuOwner').style.display = 'none';
+            document.getElementById('menuEditBanner').style.display = 'none';
+            document.getElementById('menuTheme').style.display = 'none';
+        }
+
+        if (currentRole === 'premium' || currentRole === 'owner') {
+            document.getElementById('discountGroup').style.display = 'block';
+        } else {
+            document.getElementById('discountGroup').style.display = 'none';
+        }
+
+        renderBanner();
+        renderFeed();
+    }
+
+    function logout() {
+        if (confirm('Keluar akun?')) {
+            localStorage.removeItem('forumCurrentUser');
+            location.reload();
+        }
+    }
+
+    // ==========================================
+    // 3. NAVIGATION
+    // ==========================================
+    function switchTab(tabId, btn) {
+        document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+        document.getElementById('view-' + tabId).classList.add('active');
+        document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+        btn.classList.add('active');
+    }
+
+    // ==========================================
+    // 4. MARKETPLACE & WISHLIST
+    // ==========================================
+    function setCategory(cat, btn) {
+        currentCat = cat;
+        document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        renderFeed();
+    }
+
+    function filterItems() {
+        searchQ = document.getElementById('searchInput').value.toLowerCase();
+        renderFeed();
+    }
+
+    function toggleWishlist(id) {
+        let userWish = wishlist[currentUser] || [];
+        if(userWish.includes(id)) {
+            userWish = userWish.filter(i => i !== id);
+            showToast('Dihapus dari Wishlist', 'info');
+        } else {
+            userWish.push(id);
+            showToast('Ditambah ke Wishlist!', 'success');
+        }
+        wishlist[currentUser] = userWish;
+        localStorage.setItem('forumWishlist', JSON.stringify(wishlist));
+        renderFeed();
+    }
+
+    function showWishlist() {
+        let userWish = wishlist[currentUser] || [];
+        let wishItems = items.filter(i => userWish.includes(i.id));
+        let container = document.getElementById('wishlistContent');
+        
+        if(wishItems.length === 0) {
+            container.innerHTML = '<p style="text-align:center; color:#888;">Belum ada barang favorit.</p>';
+        } else {
+            container.innerHTML = wishItems.map(item => `
+                <div style="display:flex; gap:10px; margin-bottom:10px; align-items:center; border-bottom:1px solid var(--border); padding-bottom:10px;">
+                    <img src="${item.img || 'https://via.placeholder.com/50'}" style="width:50px; height:50px; object-fit:cover; border-radius:8px;">
+                    <div style="flex:1;">
+                        <div style="font-weight:bold; font-size:13px;">${item.title}</div>
+                        <div style="color:var(--primary); font-size:12px;">Rp ${(item.price*1000).toLocaleString('id-ID')}</div>
+                    </div>
+                    <button class="btn-icon btn-wish active" onclick="toggleWishlist(${item.id}); showWishlist();">❤️</button>
+                </div>
+            `).join('');
+        }
+        document.getElementById('modalWishlist').style.display = 'flex';
+    }
+
+    function renderFeed() {
+        const feed = document.getElementById('feed');
+        feed.innerHTML = '';
+        let filt = items.filter(i => 
+            (currentCat === 'Semua' || i.cat === currentCat) &&
+            (i.title.toLowerCase().includes(searchQ) || i.seller.toLowerCase().includes(searchQ))
+        );
+
+        if(filt.length === 0) { feed.innerHTML = '<p style="text-align:center; color:#888; grid-column:1/-1;">Tidak ada barang.</p>'; return; }
+
+        let userWish = wishlist[currentUser] || [];
+
+        filt.sort((a,b)=>b.id-a.id).forEach(item => {
+            let realPrice = item.price * 1000;
+            let finalPrice = realPrice;
+            let discountHtml = '';
+            let oldPriceHtml = '';
+            
+            if (item.discount > 0) {
+                finalPrice = realPrice - (realPrice * (item.discount/100));
+                discountHtml = `<div class="badge-diskon">-${item.discount}%</div>`;
+                oldPriceHtml = `<div class="product-old-price">Rp ${realPrice.toLocaleString('id-ID')}</div>`;
+            }
+            
+            let isMine = item.postedBy === currentUser;
+            let isOwner = currentRole === 'owner';
+            let isWished = userWish.includes(item.id);
+
+            let actions = `<button class="btn-icon btn-wish ${isWished?'active':''}" onclick="toggleWishlist(${item.id})">❤️</button>`;
+            
+            if(isMine || isOwner) {
+                actions += `<button class="btn-icon btn-edit" onclick="editItem(${item.id})">✏️</button>
+                            <button class="btn-icon btn-del" onclick="deleteItem(${item.id})">🗑️</button>`;
+            }
+
+            let imgSrc = item.img || 'https://via.placeholder.com/150';
+            
+            feed.innerHTML += `
+            <div class="product-card">
+                ${discountHtml} <div class="card-actions">${actions}</div>
+                <img src="${imgSrc}" class="product-img" onclick="showFullImage('${imgSrc}')">
+                <div class="product-info">
+                    <div class="product-title">${item.title}</div>
+                    <div class="product-price">Rp ${finalPrice.toLocaleString('id-ID')}</div>
+                    ${oldPriceHtml}
+                    <div class="product-seller">🏪 ${item.seller}</div>
+                    <button class="btn-chat" onclick="chatWA('${item.wa}', '${item.title}')">💬 Chat</button>
+                </div>
+            </div>`;
+        });
+    }
+
+    function showFullImage(src) {
+        document.getElementById('fullImage').src = src;
+        document.getElementById('imageModal').style.display = 'flex';
+    }
+    function closeImage() { document.getElementById('imageModal').style.display = 'none'; }
+
+    function chatWA(wa, title) {
+        let num = wa.replace(/\D/g,'');
+        if(num.startsWith('0')) num = '62' + num.slice(1);
+        window.open(`https://wa.me/${num}?text=Halo, saya mau beli ${title}`, '_blank');
+    }
+
+    function deleteItem(id) {
+        if(confirm('Hapus barang?')) {
+            items = items.filter(i => i.id !== id);
+            localStorage.setItem('forumStoreItems', JSON.stringify(items));
+            renderFeed();
+            showToast('Barang dihapus', 'success');
+        }
+    }
+
+    function editItem(id) {
+        const item = items.find(i => i.id === id);
+        if(!item) return;
+        
+        switchTab('jual', document.querySelectorAll('.nav-item')[1]);
+        
+        document.getElementById('inTitle').value = item.title;
+        document.getElementById('inPrice').value = item.price;
+        document.getElementById('inDesc').value = item.desc;
+        document.getElementById('inSeller').value = item.seller;
+        document.getElementById('inWa').value = item.wa;
+        document.getElementById('inCat').value = item.cat;
+        document.getElementById('inDiscount').value = item.discount || 0;
+        
+        b64Img = item.img;
+        if(item.img) {
+            document.getElementById('imgPreview').src = item.img;
+            document.getElementById('imgPreview').style.display = 'block';
+        } else {
+            document.getElementById('imgPreview').style.display = 'none';
+        }
+        
+        items = items.filter(i => i.id !== id); 
+        localStorage.setItem('forumStoreItems', JSON.stringify(items));
+        showToast('Silakan edit form lalu klik Posting', 'info');
+    }
+
+    function loadImageForEdit(e) {
+        const file = e.target.files[0];
+        if(!file) return;
+        const reader = new FileReader();
+        reader.onload = ev => {
+            b64Img = ev.target.result;
+            document.getElementById('imgPreview').src = b64Img;
+            document.getElementById('imgPreview').style.display = 'block';
+        };
+        reader.readAsDataURL(file);
+    }
+
+    function savePost() {
+        let title = document.getElementById('inTitle').value;
+        let price = document.getElementById('inPrice').value;
+        let cat = document.getElementById('inCat').value;
+        let desc = document.getElementById('inDesc').value;
+        let seller = document.getElementById('inSeller').value;
+        let wa = document.getElementById('inWa').value;
+        let discount = parseInt(document.getElementById('inDiscount').value) || 0;
+
+        if(!title || !price || !seller || !wa) return showToast('Isi data dengan lengkap!', 'error');
+
+        items.push({
+            id: Date.now(), img: b64Img, title, price: parseInt(price), cat, desc, seller, wa, discount,
+            postedBy: currentUser
+        });
+        
+        try {
+            localStorage.setItem('forumStoreItems', JSON.stringify(items));
+        } catch(e) {
+            showToast('Gagal! Foto kegedean.', 'error');
+            items.pop(); return;
+        }
+
+        showToast('Barang berhasil diposting!', 'success');
+        document.getElementById('inTitle').value = '';
+        document.getElementById('inPrice').value = '';
+        document.getElementById('inWa').value = '';
+        document.getElementById('imgPreview').style.display = 'none';
+        b64Img = "";
+        
+        switchTab('beranda', document.querySelectorAll('.nav-item')[0]);
+        renderFeed();
+    }
+
+    // ==========================================
+    // 5. FITUR OWNER
+    // ==========================================
+    function switchOwnerTab(tab) {
+        document.querySelectorAll('.owner-tab').forEach(t => t.classList.remove('active'));
+        event.target.classList.add('active');
+        
+        if(tab === 'users') {
+            document.getElementById('ownerContentUsers').style.display = 'block';
+            document.getElementById('ownerContentRequests').style.display = 'none';
+        } else {
+            document.getElementById('ownerContentUsers').style.display = 'none';
+            document.getElementById('ownerContentRequests').style.display = 'block';
+            renderRequests();
+        }
+    }
+
+    function renderRequests() {
+        let reqs = JSON.parse(localStorage.getItem('forumRequests')) || [];
+        let list = document.getElementById('ownerRequestList');
+        
+        if(reqs.length === 0) {
+            list.innerHTML = '<p style="text-align:center; color:#888;">Belum ada request masuk.</p>';
+            return;
+        }
+        
+        list.innerHTML = reqs.map((r, i) => `
+            <div class="owner-user-card" style="border-left: 3px solid var(--primary);">
+                <div style="font-size:13px; margin-bottom:5px;"><b>${r.user}</b> minta: <span style="color:var(--primary)">${r.item}</span></div>
+                <div style="font-size:11px; color:var(--text-muted); margin-bottom:8px;">Budget: Rp ${(r.budget*1000).toLocaleString('id-ID')}</div>
+                <button class="btn-owner-action btn-del-usr" onclick="delRequest(${i})">Hapus Request</button>
+            </div>
+        `).join('');
+    }
+
+    function delRequest(index) {
+        if(confirm('Hapus request ini?')) {
+            let reqs = JSON.parse(localStorage.getItem('forumRequests')) || [];
+            reqs.splice(index, 1);
+            localStorage.setItem('forumRequests', JSON.stringify(reqs));
+            renderRequests();
+            showToast('Request dihapus', 'success');
+        }
+    }
+
+    function openEditBanner() {
+        document.getElementById('inputBannerTitle').value = bannerData.title;
+        document.getElementById('inputBannerDesc').value = bannerData.desc;
+        b64BannerTemp = bannerData.img;
+        if(bannerData.img) {
+            document.getElementById('bannerImgPreview').src = bannerData.img;
+            document.getElementById('bannerImgPreview').style.display = 'block';
+        } else {
+            document.getElementById('bannerImgPreview').style.display = 'none';
+        }
+        document.getElementById('modalBanner').style.display = 'flex';
+    }
+
+    function previewBannerImg(e) {
+        const file = e.target.files[0];
+        if(!file) return;
+        const reader = new FileReader();
+        reader.onload = ev => {
+            b64BannerTemp = ev.target.result;
+            document.getElementById('bannerImgPreview').src = b64BannerTemp;
+            document.getElementById('bannerImgPreview').style.display = 'block';
+        };
+        reader.readAsDataURL(file);
+    }
+
+    function removeBannerImage() {
+        b64BannerTemp = null;
+        document.getElementById('bannerImgPreview').style.display = 'none';
+        document.getElementById('bannerImgInput').value = '';
+    }
+
+    function saveBanner() {
+        bannerData.title = document.getElementById('inputBannerTitle').value;
+        bannerData.desc = document.getElementById('inputBannerDesc').value;
+        bannerData.img = b64BannerTemp;
+        try {
+            localStorage.setItem('forumBanner', JSON.stringify(bannerData));
+            renderBanner();
+            document.getElementById('modalBanner').style.display = 'none';
+            showToast('Banner berhasil diupdate!', 'success');
+        } catch(e) { showToast('Gagal simpan! Gambar kegedean.', 'error'); }
+    }
+
+    function openThemeModal() { document.getElementById('modalTheme').style.display = 'flex'; }
+    function setTheme(color) {
+        document.documentElement.style.setProperty('--primary', color);
+        localStorage.setItem('forumThemeColor', color);
+        showToast('Warna tema diubah!', 'success');
+    }
+    function setWallpaper(event) {
+        const file = event.target.files[0];
+        if(!file) return;
+        const reader = new FileReader();
+        reader.onload = ev => {
+            try {
+                localStorage.setItem('forumWallpaper', ev.target.result);
+                document.documentElement.style.setProperty('--wallpaper', `url('${ev.target.result}')`);
+                showToast('Wallpaper diubah!', 'success');
+            } catch(e) { showToast('Gagal! Foto kegedean.', 'error'); }
+        };
+        reader.readAsDataURL(file);
+    }
+    function resetWallpaper() {
+        localStorage.removeItem('forumWallpaper');
+        document.documentElement.style.setProperty('--wallpaper', 'none');
+        showToast('Wallpaper dihapus.', 'success');
+    }
+
+    function showOwnerPanel() {
+        document.getElementById('modalOwner').style.display = 'flex';
+        let list = document.getElementById('ownerUserList');
+        list.innerHTML = '';
+        users = JSON.parse(localStorage.getItem('forumUsers')) || {};
+
+        Object.keys(users).forEach(u => {
+            if(u === 'OWN FORUM') return; 
+            let role = users[u].role || 'member';
+            let pass = users[u].pass;
+            
+            list.innerHTML += `
+                <div class="owner-user-card">
+                    <div class="owner-user-info">
+                        <b>${u}</b> <span class="user-role ${role}">${role}</span>
+                    </div>
+                    <div class="owner-user-pass" id="pass-${u}">🔑 ${pass}</div>
+                    <div style="margin-top:8px;">
+                        <button class="btn-owner-action btn-show-pass" onclick="togglePass('${u}')">Lihat Pass</button>
+                        ${role === 'premium' 
+                            ? `<button class="btn-owner-action btn-revoke" onclick="setRole('${u}', 'member')">Cabut Prem</button>`
+                            : `<button class="btn-owner-action btn-prem" onclick="setRole('${u}', 'premium')">Jadikan Prem</button>`
+                        }
+                        <button class="btn-owner-action btn-del-usr" onclick="delUser('${u}')">Hapus Akun</button>
+                    </div>
+                </div>
+            `;
+        });
+    }
+
+    function togglePass(user) {
+        let el = document.getElementById('pass-' + user);
+        el.style.display = (el.style.display === 'none' || el.style.display === '') ? 'block' : 'none';
+    }
+
+    function setRole(user, role) {
+        users[user].role = role;
+        localStorage.setItem('forumUsers', JSON.stringify(users));
+        showOwnerPanel();
+        showToast('Role diupdate', 'success');
+    }
+
+    function delUser(user) {
+        if(confirm(`Hapus akun ${user}?`)) {
+            delete users[user];
+            localStorage.setItem('forumUsers', JSON.stringify(users));
+            items = items.filter(i => i.postedBy !== user);
+            localStorage.setItem('forumStoreItems', JSON.stringify(items));
+            showOwnerPanel();
+            renderFeed();
+            showToast('Akun dihapus', 'success');
+        }
+    }
+
+    // ==========================================
+    // 6. TOAST, REQUEST, CS
+    // ==========================================
+    function showToast(msg, type='info') {
+        const c = document.getElementById('toast-container');
+        const t = document.createElement('div');
+        t.className = `toast ${type}`;
+        t.innerHTML = `<span>${type==='success'?'✅':type==='error'?'⚠️':'ℹ️'}</span> <span>${msg}</span>`;
+        c.appendChild(t);
+        setTimeout(() => { t.style.animation = 'slideUp 0.3s forwards'; setTimeout(()=>t.remove(), 300); }, 3000);
+    }
+
+    function openRequestModal() { document.getElementById('modalRequest').style.display = 'flex'; }
+    function sendRequest() {
+        let item = document.getElementById('reqItem').value;
+        let budget = document.getElementById('reqBudget').value;
+        if(!item || !budget) return showToast('Isi semua data!', 'error');
+        let reqs = JSON.parse(localStorage.getItem('forumRequests')) || [];
+        reqs.push({ user: currentUser, item, budget });
+        localStorage.setItem('forumRequests', JSON.stringify(reqs));
+        document.getElementById('modalRequest').style.display = 'none';
+        showToast('Request terkirim ke Owner', 'success');
+    }
+
+    function contactAdmin() {
+        let text = encodeURIComponent(`Halo Admin FORUM STORE, saya ${currentUser} butuh bantuan.`);
+        window.open(`https://wa.me/6288182899943?text=${text}`, '_blank');
+    }
+</script>
+</body>
+</html>
